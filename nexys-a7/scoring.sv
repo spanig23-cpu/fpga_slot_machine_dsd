@@ -21,8 +21,8 @@ module scoring(
  always_comb begin
    payout=0;
    if(four_match) case(reel1)
-     0: payout=locked_bet*5; 1: payout=locked_bet*8;
-     2: payout=locked_bet*12; 3: payout=locked_bet*20;
+     0: payout=locked_bet*5; 1: payout=locked_bet*5;
+     2: payout=locked_bet*5; 3: payout=locked_bet*20;
      default: payout=0;
    endcase
    else if(three_match) payout=locked_bet*2;
