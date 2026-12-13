@@ -19,43 +19,30 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-module lfsr(
+module lfsr #(
+    parameter [31:0] SEED = 32'h00000001
+)(
     output wire [3:0] out,  // Output in the range 0-9
     input wire clk,
     input wire reset
 );
-    reg [4:0] lfsr = 5'b00001;
-    reg[3:0] temp;
-    // LFSR feedback taps for 5-bit LFSR (example: taps at 5 and 3)
-    wire feedback = !(lfsr[4] ^ lfsr[2]);
+    localparam [31:0] SAFE_SEED = (SEED == 32'd0) ? 32'd1 : SEED;
+    reg [31:0] lfsr = SAFE_SEED;
+
+    // XOR feedback taps for a maximal-length 32-bit LFSR
+    wire feedback = lfsr[31] ^ lfsr[21] ^ lfsr[1] ^ lfsr[0];
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
-            lfsr <= 5'b00001; // Initialize to a non-zero state
+            lfsr <= SAFE_SEED;
+        end else if (lfsr == 32'd0) begin
+            lfsr <= SAFE_SEED; // Recover from the all-zero state
         end else begin
-            lfsr <= {lfsr[3:0], feedback}; // Standard LFSR operation
+            lfsr <= {lfsr[30:0], feedback};
         end
     end
 
-    // Skewed mapping logic for 5-bit LFSR with specified distribution
-    always @(lfsr) begin
-        case (lfsr)
-            // Mapping states to numbers as per the specified distribution
-            5'b00000, 5'b00001, 5'b00010, 
-            5'b00100, 5'b00101, 5'b00110: temp <= 0; // 7 states
-            5'b00111, 5'b01000, 5'b01001, 5'b01010, 
-            5'b01011, 5'b01100: temp <= 1;           // 6 states
-            5'b01101, 5'b01110, 5'b01111, 5'b10000, 
-            5'b10001: temp <= 2;                     // 5 states
-            5'b10010, 5'b10011, 5'b10100, 5'b10101: temp <= 3; // 4 states
-            5'b10110, 5'b10111, 5'b11000: temp <= 4; // 3 states
-            5'b11001, 5'b11010: temp <= 5;           // 2 states
-            5'b11011, 5'b11100: temp <= 6;           // 2 states
-            5'b11101: temp <= 7;                     // 1 state
-            5'b11110: temp <= 8;                     // 1 state
-            default: temp <= 9;                     // 1 state
-        endcase
-    end
-assign out  = temp;
+    // Map the random state to a digit from 0 to 9
+    assign out = lfsr % 32'd10;
 endmodule
 
